@@ -29,6 +29,58 @@ A complete **fluent builder pattern library** for creating XState v5+ state mach
 npm install xstate-builders-gk xstate
 ```
 
+### Enums and Types
+
+```typescript
+// Define your enums for type safety and better code organization
+enum MachineStates {
+  IDLE = 'idle',
+  LOADING = 'loading',
+  SUCCESS = 'success',
+  ERROR = 'error',
+  TIMEOUT = 'timeout'
+}
+
+enum MachineEvents {
+  START = 'START',
+  RETRY = 'RETRY',
+  CANCEL = 'CANCEL',
+  COMPLETE = 'COMPLETE'
+}
+
+enum ActionNames {
+  START_LOADING = 'startLoading',
+  UPDATE_PROGRESS = 'updateProgress',
+  COMPLETE_LOADING = 'completeLoading',
+  NOTIFY_PARENT = 'notifyParent',
+  CLEAR_ERROR = 'clearError',
+  CLEANUP = 'cleanup'
+}
+
+enum GuardNames {
+  HAS_DATA = 'hasData',
+  HAS_ERROR = 'hasError',
+  IS_VALID = 'isValid'
+}
+
+enum ServiceNames {
+  FETCH_DATA = 'fetchDataService',
+  VALIDATION = 'validationService',
+  PAYMENT = 'paymentService'
+}
+
+enum StateTags {
+  READY = 'ready',
+  LOADING = 'loading', 
+  VISIBLE = 'visible',
+  ACTIVE = 'active',
+  SUCCESS = 'success',
+  ERROR = 'error',
+  RECOVERABLE = 'recoverable',
+  TIMEOUT = 'timeout'
+}
+```
+
 ### Basic Usage
 
 ```typescript
@@ -41,32 +93,32 @@ import {
 
 // Create actions with full type safety
 const actions = GenericActionsBuilder.create()
-  .withAssignAction('startLoading', { isLoading: true, progress: 0 })
-  .withAssignAction('updateProgress', ({ progress }) => ({ progress: progress + 10 }))
-  .withAssignAction('completeLoading', { isLoading: false, result: 'success' })
-  .withSendAction('notifyParent', { type: 'LOADING_COMPLETE' })
+  .withAssignAction(ActionNames.START_LOADING, { isLoading: true, progress: 0 })
+  .withAssignAction(ActionNames.UPDATE_PROGRESS, ({ progress }) => ({ progress: progress + 10 }))
+  .withAssignAction(ActionNames.COMPLETE_LOADING, { isLoading: false, result: 'success' })
+  .withSendAction(ActionNames.NOTIFY_PARENT, { type: MachineEvents.COMPLETE })
   .build();
 
 // Create sophisticated states
 const idleState = GenericStateBuilder.create()
-  .withTag('ready')
+  .withTag(StateTags.READY)
   .withDescription('Waiting for user action')
   .withMeta({ color: 'blue', priority: 'low' })
-  .withTransition('START', 'loading', ['startLoading'])
+  .withTransition(MachineEvents.START, MachineStates.LOADING, [ActionNames.START_LOADING])
   .build();
 
 const loadingState = GenericStateBuilder.create()
-  .withTags('loading', 'visible', 'active')
-  .withEntry(['startLoading'])
-  .withExit(['cleanup'])
+  .withTags(StateTags.LOADING, StateTags.VISIBLE, StateTags.ACTIVE)
+  .withEntry([ActionNames.START_LOADING])
+  .withExit([ActionNames.CLEANUP])
   .withAfter(
     GenericDelayedTransitionsBuilder.create()
-      .afterWithActions(1000, ['updateProgress'])
-      .afterWithActionsAndGuard(5000, ['completeLoading'], 'hasData', 'success')
-      .after(10000, 'timeout') // Fallback timeout
+      .afterWithActions(1000, [ActionNames.UPDATE_PROGRESS])
+      .afterWithActionsAndGuard(5000, [ActionNames.COMPLETE_LOADING], GuardNames.HAS_DATA, MachineStates.SUCCESS)
+      .after(10000, MachineStates.TIMEOUT) // Fallback timeout
       .build()
   )
-  .withAlways('error', 'hasError')  // Auto-transition on error
+  .withAlways(MachineStates.ERROR, GuardNames.HAS_ERROR)  // Auto-transition on error
   .build();
 
 const successState = GenericStateBuilder.create()
@@ -75,26 +127,26 @@ const successState = GenericStateBuilder.create()
     timestamp: Date.now(),
     result: 'Processing finished successfully' 
   })
-  .withTag('success')
+  .withTag(StateTags.SUCCESS)
   .withDescription('Task completed successfully')
   .build();
 
 const errorState = GenericStateBuilder.create()
-  .withTags('error', 'recoverable')
+  .withTags(StateTags.ERROR, StateTags.RECOVERABLE)
   .withDescription('An error occurred during processing')
-  .withTransition('RETRY', 'idle', ['clearError'])
+  .withTransition(MachineEvents.RETRY, MachineStates.IDLE, [ActionNames.CLEAR_ERROR])
   .build();
 
 const timeoutState = GenericStateBuilder.create()
-  .withTags('error', 'timeout')
+  .withTags(StateTags.ERROR, StateTags.TIMEOUT)
   .withDescription('Operation timed out')
-  .withTransition('RETRY', 'idle', ['clearError'])
+  .withTransition(MachineEvents.RETRY, MachineStates.IDLE, [ActionNames.CLEAR_ERROR])
   .build();
 
 // Build the complete machine
 const machine = GenericMachineBuilder.create()
   .withId('advancedProcessor')
-  .withInitial('idle')
+  .withInitial(MachineStates.IDLE)
   .withContext({ 
     isLoading: false, 
     progress: 0, 
@@ -103,18 +155,18 @@ const machine = GenericMachineBuilder.create()
   })
   .withStates(
     GenericStatesBuilder.create()
-      .withState('idle', idleState)
-      .withState('loading', loadingState)
-      .withState('success', successState)
-      .withState('error', errorState)
-      .withState('timeout', timeoutState)
+      .withState(MachineStates.IDLE, idleState)
+      .withState(MachineStates.LOADING, loadingState)
+      .withState(MachineStates.SUCCESS, successState)
+      .withState(MachineStates.ERROR, errorState)
+      .withState(MachineStates.TIMEOUT, timeoutState)
       .build()
   )
   .withActions(actions)
   .withGuards(
     GenericGuardsBuilder.create()
-      .withGuard('hasData', ({ context }) => context.result !== null)
-      .withGuard('hasError', ({ context }) => context.error !== null)
+      .withGuard(GuardNames.HAS_DATA, ({ context }) => context.result !== null)
+      .withGuard(GuardNames.HAS_ERROR, ({ context }) => context.error !== null)
       .build()
   )
   .build();
@@ -146,8 +198,8 @@ const advancedState = GenericStateBuilder.create()
   .withDescription('A sophisticated state with all features')
   
   // Tags for state identification
-  .withTag('important')
-  .withTags('loading', 'visible', 'critical')
+  .withTag(StateTags.VISIBLE)
+  .withTags(StateTags.LOADING, StateTags.VISIBLE, StateTags.ERROR)
   
   // Metadata for UI and other purposes
   .withMeta({ 
@@ -171,31 +223,31 @@ const advancedState = GenericStateBuilder.create()
   .withExit(['exitAction', 'cleanup'])
   
   // Transitions
-  .withTransition('EVENT', 'nextState')
-  .withTransition('EVENT_WITH_ACTIONS', 'target', ['action1', 'action2'])
-  .withTransition('EVENT_WITH_GUARD', 'target', [], 'myGuard')
-  .withTransition('COMPLEX_EVENT', 'target', ['action'], 'guard')
+  .withTransition(MachineEvents.START, MachineStates.LOADING)
+  .withTransition(MachineEvents.COMPLETE, MachineStates.SUCCESS, [ActionNames.UPDATE_PROGRESS, ActionNames.COMPLETE_LOADING])
+  .withTransition(MachineEvents.RETRY, MachineStates.IDLE, [], GuardNames.IS_VALID)
+  .withTransition(MachineEvents.CANCEL, MachineStates.ERROR, [ActionNames.CLEAR_ERROR], GuardNames.HAS_ERROR)
   
   // Delayed transitions (after)
   .withAfter(
     GenericDelayedTransitionsBuilder.create()
-      .after(1000, 'timeout')  // Simple delay
-      .afterWithActions(2000, ['logTimeout'], 'slowTimeout')
-      .afterWithGuard(3000, 'isStillActive', 'conditionalTimeout')
-      .afterWithActionsAndGuard(5000, ['validate'], 'isValid', 'success')
+      .after(1000, MachineStates.TIMEOUT)  // Simple delay
+      .afterWithActions(2000, [ActionNames.CLEAR_ERROR], MachineStates.TIMEOUT)
+      .afterWithGuard(3000, GuardNames.IS_VALID, MachineStates.SUCCESS)
+      .afterWithActionsAndGuard(5000, [ActionNames.UPDATE_PROGRESS], GuardNames.HAS_DATA, MachineStates.SUCCESS)
       // Using delay references
-      .afterWithActions('SHORT_DELAY', ['showWarning'], 'warning')
+      .afterWithActions('SHORT_DELAY', [ActionNames.NOTIFY_PARENT], MachineStates.ERROR)
       .build()
   )
   
   // Always transitions (automatic)
-  .withAlways('autoTarget')  // Unconditional
-  .withAlways('conditionalTarget', 'shouldTransition')  // With guard
+  .withAlways(MachineStates.SUCCESS)  // Unconditional
+  .withAlways(MachineStates.ERROR, GuardNames.HAS_ERROR)  // With guard
   
   // Actor invocations
   .withInvoke({
     id: 'dataService',
-    src: 'fetchData',
+    src: Services.DataFetcher,
     onDone: { target: 'success', actions: ['handleData'] },
     onError: { target: 'error', actions: ['handleError'] }
   })
@@ -234,6 +286,24 @@ const delayedTransitions = GenericDelayedTransitionsBuilder.create()
 ### 🎬 ActionsBuilder - Rich Actions Support
 
 ```typescript
+// Define machine types for spawn actions
+enum MachineTypes {
+  Worker = 'workerMachine',
+  Task = 'taskMachine'
+}
+
+// Define event types for better type safety
+enum EventTypes {
+  ChildUpdated = 'CHILD_UPDATED',
+  Delayed = 'DELAYED',
+  Message = 'MESSAGE'
+}
+
+// Define actor targets
+enum ActorTargets {
+  ChildActor = 'childActor'
+}
+
 const actions = GenericActionsBuilder.create()
   // Assign actions
   .withAssignAction('setLoading', { isLoading: true })
@@ -242,13 +312,13 @@ const actions = GenericActionsBuilder.create()
   }))
   
   // Send actions
-  .withSendAction('notifyParent', { type: 'CHILD_UPDATED' })
-  .withSendAction('delayedEvent', { type: 'DELAYED' }, { delay: 1000 })
-  .withSendAction('targetedEvent', { type: 'MESSAGE' }, { to: 'childActor' })
+  .withSendAction('notifyParent', { type: EventTypes.ChildUpdated })
+  .withSendAction('delayedEvent', { type: EventTypes.Delayed }, { delay: 1000 })
+  .withSendAction('targetedEvent', { type: EventTypes.Message }, { to: ActorTargets.ChildActor })
   
   // Spawn child actors
-  .withSpawnChildAction('spawnWorker', 'workerMachine')
-  .withSpawnChildAction('spawnWithId', 'taskMachine', { id: 'task-1' })
+  .withSpawnChildAction('spawnWorker', MachineTypes.Worker)
+  .withSpawnChildAction('spawnWithId', MachineTypes.Task, { id: 'task-1' })
   
   // Custom actions
   .withAction('customAction', ({ context, event }) => {
@@ -273,12 +343,27 @@ const guards = GenericGuardsBuilder.create()
 ### 🎭 ActorsBuilder
 
 ```typescript
+// Define service enums for better type safety
+enum Services {
+  DataFetcher = 'fetchDataService',
+  WebSocketService = 'webSocketActor',
+  Timer = 'timerService',
+  Validator = 'validationService'
+}
+
+enum ActorIds {
+  DataFetcher = 'dataFetcher',
+  WebSocketService = 'webSocketService',
+  Timer = 'timer',
+  Validator = 'validator'
+}
+
 const actors = GenericActorsBuilder.create()
-  .withActor('dataFetcher', 'fetchDataService')
-  .withActor('webSocketService', 'webSocketActor')
+  .withActor(ActorIds.DataFetcher, Services.DataFetcher)
+  .withActor(ActorIds.WebSocketService, Services.WebSocketService)
   .withActors({
-    timer: 'timerService',
-    validator: 'validationService'
+    [ActorIds.Timer]: Services.Timer,
+    [ActorIds.Validator]: Services.Validator
   })
   .build();
 ```
@@ -286,14 +371,32 @@ const actors = GenericActorsBuilder.create()
 ### ⏱️ DelaysBuilder
 
 ```typescript
+// Define delay constants for consistency
+enum DelayTimes {
+  Short = 1000,
+  Medium = 5000,
+  Long = 10000,
+  CustomShort = 500,
+  CustomLong = 15000
+}
+
+enum DelayNames {
+  Short = 'SHORT',
+  Medium = 'MEDIUM',
+  Long = 'LONG',
+  CustomShort = 'CUSTOM_SHORT',
+  CustomLong = 'CUSTOM_LONG',
+  Dynamic = 'DYNAMIC'
+}
+
 const delays = GenericDelaysBuilder.create()
-  .withDelay('SHORT', 1000)
-  .withDelay('MEDIUM', 5000)
-  .withDelay('LONG', 10000)
+  .withDelay(DelayNames.Short, DelayTimes.Short)
+  .withDelay(DelayNames.Medium, DelayTimes.Medium)
+  .withDelay(DelayNames.Long, DelayTimes.Long)
   .withDelays({
-    CUSTOM_SHORT: 500,
-    CUSTOM_LONG: 15000,
-    DYNAMIC: ({ context }) => context.timeout || 2000
+    [DelayNames.CustomShort]: DelayTimes.CustomShort,
+    [DelayNames.CustomLong]: DelayTimes.CustomLong,
+    [DelayNames.Dynamic]: ({ context }) => context.timeout || 2000
   })
   .build();
 ```
@@ -301,11 +404,19 @@ const delays = GenericDelaysBuilder.create()
 ### 🏗️ StatesBuilder
 
 ```typescript
+// Define state names for consistency
+enum StateNames {
+  Idle = 'idle',
+  Loading = 'loading',
+  Success = 'success',
+  Error = 'error'
+}
+
 const states = GenericStatesBuilder.create()
-  .withState('idle', idleState)
-  .withState('loading', loadingState)
-  .withState('success', successState)
-  .withState('error', errorState)
+  .withState(StateNames.Idle, idleState)
+  .withState(StateNames.Loading, loadingState)
+  .withState(StateNames.Success, successState)
+  .withState(StateNames.Error, errorState)
   .build();
 ```
 
@@ -325,10 +436,93 @@ import {
   GenericDelayedTransitionsBuilder
 } from 'xstate-builders-gk';
 
+// Define all enums for better type safety and maintainability
+enum CheckoutStates {
+  Idle = 'idle',
+  ValidatingCart = 'validatingCart',
+  CollectingShipping = 'collectingShipping',
+  ValidatingShipping = 'validatingShipping',
+  CollectingPayment = 'collectingPayment',
+  ProcessingPayment = 'processingPayment',
+  OrderComplete = 'orderComplete',
+  CartError = 'cartError',
+  ShippingError = 'shippingError',
+  PaymentError = 'paymentError',
+  Timeout = 'timeout',
+  PaymentTimeout = 'paymentTimeout',
+  Cancelled = 'cancelled'
+}
+
+enum CheckoutEvents {
+  StartCheckout = 'START_CHECKOUT',
+  SubmitShipping = 'SUBMIT_SHIPPING',
+  SubmitPayment = 'SUBMIT_PAYMENT',
+  Back = 'BACK',
+  Retry = 'RETRY',
+  Cancel = 'CANCEL',
+  CreateOrder = 'CREATE_ORDER'
+}
+
+enum CheckoutServices {
+  CartValidator = 'cartValidationService',
+  AddressValidator = 'addressValidationService',
+  PaymentProcessor = 'paymentService'
+}
+
+enum CheckoutActors {
+  CartValidator = 'cartValidator',
+  ShippingValidator = 'shippingValidator',
+  PaymentProcessor = 'paymentProcessor'
+}
+
+enum CheckoutTags {
+  Ready = 'ready',
+  Loading = 'loading',
+  Validation = 'validation',
+  Form = 'form',
+  Shipping = 'shipping',
+  Payment = 'payment',
+  Critical = 'critical',
+  Success = 'success',
+  Final = 'final',
+  Error = 'error',
+  Recoverable = 'recoverable'
+}
+
+enum CheckoutGuards {
+  HasValidShipping = 'hasValidShipping',
+  HasAttempts = 'hasAttempts'
+}
+
+enum CheckoutActions {
+  ShowLoader = 'showLoader',
+  HideLoader = 'hideLoader',
+  ShowPaymentLoader = 'showPaymentLoader',
+  DisableForm = 'disableForm',
+  CreateOrder = 'createOrder',
+  LogTimeout = 'logTimeout',
+  LogPaymentTimeout = 'logPaymentTimeout',
+  ValidateCart = 'validateCart',
+  SetShipping = 'setShipping',
+  SetPayment = 'setPayment',
+  SetValidatedCart = 'setValidatedCart',
+  SetCartError = 'setCartError',
+  SetShippingError = 'setShippingError',
+  SetPaymentError = 'setPaymentError',
+  SetPaymentResult = 'setPaymentResult',
+  ClearError = 'clearError'
+}
+
+enum CheckoutDelays {
+  Short = 'SHORT',
+  Medium = 'MEDIUM',
+  Long = 'LONG'
+}
+
 // Full-featured e-commerce checkout machine
 const checkoutMachine = GenericMachineBuilder.create()
   .withId('ecommerceCheckout')
-  .withInitial('idle')
+  .withInitial(CheckoutStates.Idle)
   .withContext({
     cart: [],
     user: null,
@@ -339,93 +533,93 @@ const checkoutMachine = GenericMachineBuilder.create()
   })
   .withStates(
     GenericStatesBuilder.create()
-      .withState('idle', 
+      .withState(CheckoutStates.Idle, 
         GenericStateBuilder.create()
-          .withTag('ready')
+          .withTag(CheckoutTags.Ready)
           .withDescription('Ready to start checkout process')
           .withMeta({ step: 1, title: 'Cart Review' })
-          .withTransition('START_CHECKOUT', 'validatingCart', ['validateCart'])
+          .withTransition(CheckoutEvents.StartCheckout, CheckoutStates.ValidatingCart, ['validateCart'])
           .build()
       )
-      .withState('validatingCart',
+      .withState(CheckoutStates.ValidatingCart,
         GenericStateBuilder.create()
-          .withTags('loading', 'validation')
+          .withTags(CheckoutTags.Loading, CheckoutTags.Validation)
           .withDescription('Validating cart contents and availability')
           .withEntry(['showLoader'])
           .withExit(['hideLoader'])
           .withInvoke({
-            id: 'cartValidator',
-            src: 'validateCartItems',
+            id: CheckoutActors.CartValidator,
+            src: CheckoutServices.CartValidator,
             onDone: { 
-              target: 'collectingShipping', 
+              target: CheckoutStates.CollectingShipping, 
               actions: ['setValidatedCart'] 
             },
             onError: { 
-              target: 'cartError', 
+              target: CheckoutStates.CartError, 
               actions: ['setCartError'] 
             }
           })
           .withAfter(
             GenericDelayedTransitionsBuilder.create()
-              .afterWithActions(30000, ['logTimeout'], 'timeout')
+              .afterWithActions(30000, ['logTimeout'], CheckoutStates.Timeout)
               .build()
           )
           .build()
       )
-      .withState('collectingShipping',
+      .withState(CheckoutStates.CollectingShipping,
         GenericStateBuilder.create()
-          .withTags('form', 'shipping')
+          .withTags(CheckoutTags.Form, CheckoutTags.Shipping)
           .withMeta({ step: 2, title: 'Shipping Information' })
-          .withTransition('SUBMIT_SHIPPING', 'validatingShipping', ['setShipping'])
-          .withTransition('BACK', 'idle')
-          .withAlways('collectingPayment', 'hasValidShipping')
+          .withTransition(CheckoutEvents.SubmitShipping, CheckoutStates.ValidatingShipping, ['setShipping'])
+          .withTransition(CheckoutEvents.Back, CheckoutStates.Idle)
+          .withAlways(CheckoutStates.CollectingPayment, CheckoutGuards.HasValidShipping)
           .build()
       )
-      .withState('validatingShipping',
+      .withState(CheckoutStates.ValidatingShipping,
         GenericStateBuilder.create()
-          .withTags('loading', 'validation', 'shipping')
+          .withTags(CheckoutTags.Loading, CheckoutTags.Validation, CheckoutTags.Shipping)
           .withInvoke({
-            id: 'shippingValidator',
-            src: 'validateShippingAddress',
-            onDone: { target: 'collectingPayment' },
-            onError: { target: 'shippingError', actions: ['setShippingError'] }
+            id: CheckoutActors.ShippingValidator,
+            src: CheckoutServices.AddressValidator,
+            onDone: { target: CheckoutStates.CollectingPayment },
+            onError: { target: CheckoutStates.ShippingError, actions: ['setShippingError'] }
           })
           .build()
       )
-      .withState('collectingPayment',
+      .withState(CheckoutStates.CollectingPayment,
         GenericStateBuilder.create()
-          .withTags('form', 'payment')
+          .withTags(CheckoutTags.Form, CheckoutTags.Payment)
           .withMeta({ step: 3, title: 'Payment Information' })
-          .withTransition('SUBMIT_PAYMENT', 'processingPayment', ['setPayment'])
-          .withTransition('BACK', 'collectingShipping')
+          .withTransition(CheckoutEvents.SubmitPayment, CheckoutStates.ProcessingPayment, ['setPayment'])
+          .withTransition(CheckoutEvents.Back, CheckoutStates.CollectingShipping)
           .build()
       )
-      .withState('processingPayment',
+      .withState(CheckoutStates.ProcessingPayment,
         GenericStateBuilder.create()
-          .withTags('loading', 'payment', 'critical')
+          .withTags(CheckoutTags.Loading, CheckoutTags.Payment, CheckoutTags.Critical)
           .withDescription('Processing payment with payment gateway')
           .withEntry(['showPaymentLoader', 'disableForm'])
           .withInvoke({
-            id: 'paymentProcessor',
-            src: 'processPayment',
+            id: CheckoutActors.PaymentProcessor,
+            src: CheckoutServices.PaymentProcessor,
             onDone: { 
-              target: 'orderComplete', 
+              target: CheckoutStates.OrderComplete, 
               actions: ['setPaymentResult', 'createOrder'] 
             },
             onError: { 
-              target: 'paymentError', 
+              target: CheckoutStates.PaymentError, 
               actions: ['setPaymentError'] 
             }
           })
           .withAfter(
             GenericDelayedTransitionsBuilder.create()
-              .afterWithActionsAndGuard(60000, ['logPaymentTimeout'], 'hasAttempts', 'retry')
-              .after(120000, 'paymentTimeout')
+              .afterWithActionsAndGuard(60000, ['logPaymentTimeout'], CheckoutGuards.HasAttempts, 'retry')
+              .after(120000, CheckoutStates.PaymentTimeout)
               .build()
           )
           .build()
       )
-      .withState('orderComplete',
+      .withState(CheckoutStates.OrderComplete,
         GenericStateBuilder.create()
           .asFinalStateWithOutput({
             orderId: 'generated-order-id',
@@ -433,17 +627,17 @@ const checkoutMachine = GenericMachineBuilder.create()
             timestamp: Date.now(),
             total: 'calculated-total'
           })
-          .withTags('success', 'final')
+          .withTags(CheckoutTags.Success, CheckoutTags.Final)
           .withDescription('Order completed successfully')
           .withMeta({ step: 4, title: 'Order Confirmation' })
           .build()
       )
       // Error states
-      .withState('cartError', createErrorState('Cart validation failed'))
-      .withState('shippingError', createErrorState('Shipping validation failed'))
-      .withState('paymentError', createErrorState('Payment processing failed'))
-      .withState('timeout', createErrorState('Request timeout'))
-      .withState('paymentTimeout', createErrorState('Payment timeout'))
+      .withState(CheckoutStates.CartError, createErrorState('Cart validation failed'))
+      .withState(CheckoutStates.ShippingError, createErrorState('Shipping validation failed'))
+      .withState(CheckoutStates.PaymentError, createErrorState('Payment processing failed'))
+      .withState(CheckoutStates.Timeout, createErrorState('Request timeout'))
+      .withState(CheckoutStates.PaymentTimeout, createErrorState('Payment timeout'))
       .build()
   )
   .withActions(
@@ -465,33 +659,33 @@ const checkoutMachine = GenericMachineBuilder.create()
       .withAssignAction('setPaymentError', ({ error }) => ({ error }))
       
       // UI actions
-      .withAction('showLoader', () => console.log('Showing loader'))
-      .withAction('hideLoader', () => console.log('Hiding loader'))
-      .withAction('showPaymentLoader', () => console.log('Showing payment loader'))
-      .withAction('disableForm', () => console.log('Disabling form'))
+      .withAction(CheckoutActions.ShowLoader, () => console.log('Showing loader'))
+      .withAction(CheckoutActions.HideLoader, () => console.log('Hiding loader'))
+      .withAction(CheckoutActions.ShowPaymentLoader, () => console.log('Showing payment loader'))
+      .withAction(CheckoutActions.DisableForm, () => console.log('Disabling form'))
       
       // Business logic actions
-      .withSendAction('createOrder', { type: 'CREATE_ORDER' })
-      .withAction('logTimeout', () => console.log('Operation timed out'))
-      .withAction('logPaymentTimeout', () => console.log('Payment timed out'))
+      .withSendAction(CheckoutActions.CreateOrder, { type: CheckoutEvents.CreateOrder })
+      .withAction(CheckoutActions.LogTimeout, () => console.log('Operation timed out'))
+      .withAction(CheckoutActions.LogPaymentTimeout, () => console.log('Payment timed out'))
       
       .build()
   )
   .withGuards(
     GenericGuardsBuilder.create()
-      .withGuard('hasValidShipping', ({ context }) => 
+      .withGuard(CheckoutGuards.HasValidShipping, ({ context }) => 
         context.shippingAddress && context.shippingAddress.isValid
       )
-      .withGuard('hasAttempts', ({ context }) => 
+      .withGuard(CheckoutGuards.HasAttempts, ({ context }) => 
         (context.paymentAttempts || 0) < 3
       )
       .build()
   )
   .withActors(
     GenericActorsBuilder.create()
-      .withActor('validateCartItems', 'cartValidationService')
-      .withActor('validateShippingAddress', 'addressValidationService')
-      .withActor('processPayment', 'paymentService')
+      .withActor(CheckoutActors.CartValidator, CheckoutServices.CartValidator)
+      .withActor(CheckoutActors.ShippingValidator, CheckoutServices.AddressValidator)
+      .withActor(CheckoutActors.PaymentProcessor, CheckoutServices.PaymentProcessor)
       .build()
   )
   .withDelays(
@@ -506,11 +700,11 @@ const checkoutMachine = GenericMachineBuilder.create()
 // Helper function for error states
 function createErrorState(message: string) {
   return GenericStateBuilder.create()
-    .withTags('error', 'recoverable')
+    .withTags(CheckoutTags.Error, CheckoutTags.Recoverable)
     .withDescription(message)
     .withMeta({ errorType: 'recoverable' })
-    .withTransition('RETRY', 'idle', ['clearError'])
-    .withTransition('CANCEL', 'cancelled')
+    .withTransition(CheckoutEvents.Retry, CheckoutStates.Idle, ['clearError'])
+    .withTransition(CheckoutEvents.Cancel, CheckoutStates.Cancelled)
     .build();
 }
 ```
@@ -788,53 +982,88 @@ const machine = createMachine({
 
 ### After (XState Builders):
 ```typescript
+// Define enums for the complex example
+enum ComplexStates {
+  IDLE = 'idle',
+  LOADING = 'loading',
+  SUCCESS = 'success',
+  ERROR = 'error',
+  TIMEOUT = 'timeout'
+}
+
+enum ComplexEvents {
+  START = 'START',
+  RETRY = 'RETRY'
+}
+
+enum ComplexActions {
+  SET_LOADING = 'setLoading',
+  START_LOADER = 'startLoader', 
+  STOP_LOADER = 'stopLoader',
+  SET_DATA = 'setData',
+  SET_ERROR = 'setError',
+  LOG_TIMEOUT = 'logTimeout'
+}
+
+enum ComplexGuards {
+  HAS_ERROR = 'hasError'
+}
+
+enum ComplexTags {
+  READY = 'ready',
+  BUSY = 'busy',
+  VISIBLE = 'visible',
+  SUCCESS = 'success',
+  ERROR = 'error'
+}
+
 const machine = GenericMachineBuilder.create()
   .withId('complex')
-  .withInitial('idle')
+  .withInitial(ComplexStates.IDLE)
   .withContext({ count: 0, error: null })
   .withStates(
     GenericStatesBuilder.create()
-      .withState('idle', 
+      .withState(ComplexStates.IDLE, 
         GenericStateBuilder.create()
-          .withTag('ready')
+          .withTag(ComplexTags.READY)
           .withMeta({ color: 'blue' })
-          .withTransition('START', 'loading', ['setLoading'])
+          .withTransition(ComplexEvents.START, ComplexStates.LOADING, [ComplexActions.SET_LOADING])
           .build()
       )
-      .withState('loading',
+      .withState(ComplexStates.LOADING,
         GenericStateBuilder.create()
-          .withTags('busy', 'visible')
-          .withEntry(['startLoader'])
-          .withExit(['stopLoader'])
+          .withTags(ComplexTags.BUSY, ComplexTags.VISIBLE)
+          .withEntry([ComplexActions.START_LOADER])
+          .withExit([ComplexActions.STOP_LOADER])
           .withInvoke({
             id: 'dataFetcher',
-            src: 'fetchData',
-            onDone: { target: 'success', actions: ['setData'] },
-            onError: { target: 'error', actions: ['setError'] }
+            src: ServiceNames.FETCH_DATA,
+            onDone: { target: ComplexStates.SUCCESS, actions: [ComplexActions.SET_DATA] },
+            onError: { target: ComplexStates.ERROR, actions: [ComplexActions.SET_ERROR] }
           })
           .withAfter(
             GenericDelayedTransitionsBuilder.create()
-              .afterWithActions(5000, ['logTimeout'], 'timeout')
+              .afterWithActions(5000, [ComplexActions.LOG_TIMEOUT], ComplexStates.TIMEOUT)
               .build()
           )
-          .withAlways('error', 'hasError')
+          .withAlways(ComplexStates.ERROR, ComplexGuards.HAS_ERROR)
           .build()
       )
-      .withState('success',
+      .withState(ComplexStates.SUCCESS,
         GenericStateBuilder.create()
           .asFinalStateWithOutput({ status: 'completed' })
           .build()
       )
-      .withState('error',
+      .withState(ComplexStates.ERROR,
         GenericStateBuilder.create()
-          .withTag('error')
-          .withTransition('RETRY', 'idle')
+          .withTag(ComplexTags.ERROR)
+          .withTransition(ComplexEvents.RETRY, ComplexStates.IDLE)
           .build()
       )
-      .withState('timeout',
+      .withState(ComplexStates.TIMEOUT,
         GenericStateBuilder.create()
-          .withTags('error', 'timeout')
-          .withTransition('RETRY', 'idle')
+          .withTag(ComplexTags.ERROR)
+          .withTransition(ComplexEvents.RETRY, ComplexStates.IDLE)
           .build()
       )
       .build()
@@ -856,7 +1085,7 @@ const machine = GenericMachineBuilder.create()
   )
   .withActors(
     GenericActorsBuilder.create()
-      .withActor('fetchData', 'fetchDataService')
+      .withActor(ActorIds.DataFetcher, ServiceNames.FETCH_DATA)
       .build()
   )
   .build();

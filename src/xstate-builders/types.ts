@@ -19,8 +19,6 @@ export function createStateTransitions<TEvent extends string | number | symbol, 
   stateName: TState,
   definitions: GenericStateTransitionDefinition<TEvent, TState, TAction, TGuard>[]
 ) {
-  console.log(`🏗️ Creando transiciones para estado:`, stateName);
-  
   const result: Record<TEvent, any> = {} as Record<TEvent, any>;
   
   for (const def of definitions) {

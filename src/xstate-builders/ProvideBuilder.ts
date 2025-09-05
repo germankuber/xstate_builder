@@ -58,10 +58,6 @@ export class GenericProvideBuilder<
   }
 
   build() {
-    console.log('🔧 [PROVIDE_BUILDER] Configuración final:', this.implementations);
-    console.log('🔧 [PROVIDE_BUILDER] Actions específicas:', this.implementations.actions);
-    console.log('🔧 [PROVIDE_BUILDER] Action keys:', Object.keys(this.implementations.actions || {}));
-    console.log('🔧 [PROVIDE_BUILDER] ¿saveApiData existe?:', 'saveApiData' in (this.implementations.actions || {}));
     return this.implementations;
   }
 }

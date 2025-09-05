@@ -59,16 +59,12 @@ export class GenericMachineBuilder<
   }
 
   build() {
-    console.log('🏗️ [MACHINE_BUILDER] Building machine with config:', this.config);
-    console.log('🏗️ [MACHINE_BUILDER] Implementations:', this.implementations);
     
     if (Object.keys(this.implementations).length > 0) {
       const machine = createMachine(this.config, this.implementations);
-      console.log('🏗️ [MACHINE_BUILDER] Created machine with implementations:', machine);
       return machine;
     }
     const machine = createMachine(this.config);
-    console.log('🏗️ [MACHINE_BUILDER] Created machine without implementations:', machine);
     return machine;
   }
 }

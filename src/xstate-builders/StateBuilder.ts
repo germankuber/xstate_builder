@@ -70,15 +70,67 @@ export class GenericStateBuilder<TAction extends string | number | symbol> {
     return this;
   }
 
+  // 🔄 Parallel State Support
+  asParallelState() {
+    this.stateConfig.type = 'parallel';
+    return this;
+  }
+
+  withRegions(regionsBuilder: any) {
+    // Si es un builder, obtenemos su configuración
+    const regionsConfig = regionsBuilder && typeof regionsBuilder.build === 'function'
+      ? regionsBuilder.build()
+      : regionsBuilder;
+    this.stateConfig.states = regionsConfig;
+    return this;
+  }
+
+  asParallelStateWithRegions(regionsBuilder: any) {
+    this.asParallelState();
+    this.withRegions(regionsBuilder);
+    return this;
+  }
+
+  // 🎯 onDone Support for Parallel States
+  withOnDone(target: string, actions?: string[]) {
+    this.stateConfig.onDone = { target, ...(actions && { actions }) };
+    return this;
+  }
+
+  withOnDoneTransition(transition: { target: string; actions?: string[]; guard?: string }) {
+    this.stateConfig.onDone = transition;
+    return this;
+  }
+
+  // 🏗️ Type Support
+  withType(type: 'atomic' | 'compound' | 'parallel' | 'final' | 'history') {
+    this.stateConfig.type = type;
+    return this;
+  }
+
   withTransitions(transitions: any) {
     this.stateConfig.on = transitions;
     return this;
   }
 
+  // 🎯 Single Transition Support
+  withTransition(event: string, target: string, actions?: string[], guard?: string) {
+    if (!this.stateConfig.on) {
+      this.stateConfig.on = {};
+    }
+    const transition: any = { target };
+    if (actions && actions.length > 0) {
+      transition.actions = actions;
+    }
+    if (guard) {
+      transition.guard = guard;
+    }
+    this.stateConfig.on[event] = transition;
+    return this;
+  }
+
   withInvoke(invokeConfig: any) {
-    console.log('🔥 STATE_BUILDER: withInvoke called with:', invokeConfig);
     this.stateConfig.invoke = invokeConfig;
-    console.log('🔥 STATE_BUILDER: stateConfig after invoke:', this.stateConfig);
     return this;
   }
 
@@ -106,7 +158,6 @@ export class GenericStateBuilder<TAction extends string | number | symbol> {
   }
 
   build() {
-    console.log('🔥 STATE_BUILDER: Building final state config:', this.stateConfig);
     return this.stateConfig;
   }
 }

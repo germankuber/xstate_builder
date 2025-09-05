@@ -13,6 +13,8 @@ export { GenericInvokeBuilder } from './InvokeBuilder';
 export { GenericMachineBuilder } from './MachineBuilder';
 export { GenericMetaBuilder } from './MetaBuilder';
 export { GenericOutputBuilder } from './OutputBuilder';
+export { GenericParallelRegionsBuilder } from './ParallelRegionsBuilder';
+export { GenericParallelRegionBuilder } from './ParallelRegionBuilder';
 export { GenericProvideBuilder } from './ProvideBuilder';
 export { GenericSpawnOptionsBuilder } from './SpawnOptionsBuilder';
 export { GenericStateBuilder } from './StateBuilder';
