@@ -1,8 +1,8 @@
 {
-  "name": "@xstate/builders",
+  "name": "xstate-builders-gk",
   "version": "1.0.0",
   "description": "Fluent builder pattern library for XState v5+ machines with full TypeScript support",
-  "author": "Germán Küber <germankuber@gmail.com>",
+  "author": "Germán Küber <german.kuber@gmail.com>",
   "license": "MIT",
   "keywords": [
     "xstate",
