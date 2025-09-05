@@ -1,4 +1,24 @@
-// 🎯 Builder genérico para definir invocaciones (actores)
+/**
+ * Builder for creating invoke configurations used in XState machines.
+ * Invocations allow states to spawn and communicate with external actors
+ * such as promises, observables, or other state machines.
+ * 
+ * @template TState - The type of state identifiers
+ * @template TAction - The type of action identifiers
+ * @template TContext - The type of the state machine context
+ * @template TEvent - The type of events the machine can receive
+ * 
+ * @example
+ * ```typescript
+ * const invokeConfig = GenericInvokeBuilder
+ *   .create<'loading' | 'success' | 'error', 'setData' | 'setError'>()
+ *   .withSource('fetchUserData')
+ *   .withInput({ userId: 123 })
+ *   .onDone('success', ['setData'])
+ *   .onError('error', ['setError'])
+ *   .build();
+ * ```
+ */
 export class GenericInvokeBuilder<
   TState extends string | number | symbol,
   TAction extends string | number | symbol,
@@ -9,6 +29,15 @@ export class GenericInvokeBuilder<
 > {
   private invokeConfig: any = {};
 
+  /**
+   * Creates a new instance of GenericInvokeBuilder with proper typing.
+   * @returns A new GenericInvokeBuilder instance
+   * 
+   * @example
+   * ```typescript
+   * const builder = GenericInvokeBuilder.create<MyStates, MyActions, MyContext, MyEvent>();
+   * ```
+   */
   static create<
     TState extends string | number | symbol,
     TAction extends string | number | symbol,
