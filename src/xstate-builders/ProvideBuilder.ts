@@ -1,20 +1,38 @@
-// 🎯 Builder genérico para el patrón .provide() de XState
+/**
+ * Builder for providing implementations of actions, guards, delays, and actors to XState machines.
+ * This is used with the `.provide()` pattern in XState v5+ for dependency injection.
+ *
+ * @template TState - State identifiers
+ * @template TAction - Action identifiers
+ * @template TGuard - Guard identifiers
+ * @template TDelay - Delay identifiers
+ * @template TContext - Context type
+ * @template TEvent - Event type
+ *
+ * @example
+ * ```typescript
+ * const provideConfig = GenericProvideBuilder.create()
+ *   .withActions(actions)
+ *   .withGuards(guards)
+ *   .withDelays(delays)
+ *   .withActors(actorsBuilder)
+ *   .build();
+ * ```
+ */
 export class GenericProvideBuilder<
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   TState extends string | number | symbol,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   TAction extends string | number | symbol,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   TGuard extends string | number | symbol,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   TDelay extends string | number | symbol,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   TContext = any,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   TEvent = any
 > {
   private implementations: any = {};
 
+  /**
+   * Creates a new instance of GenericProvideBuilder.
+   * @returns A new GenericProvideBuilder instance
+   */
   static create<
     TState extends string | number | symbol,
     TAction extends string | number | symbol,
@@ -26,37 +44,66 @@ export class GenericProvideBuilder<
     return new GenericProvideBuilder<TState, TAction, TGuard, TDelay, TContext, TEvent>();
   }
 
-  // Proporcionar implementaciones de acciones
+  /**
+   * Provides action implementations to the machine.
+   * @param actionsConfig - Object mapping action names to implementations
+   * @returns The builder instance for method chaining
+   * @example
+   * builder.withActions({ log: () => console.log('log') })
+   */
   withActions(actionsConfig: Record<string, any>) {
     this.implementations.actions = actionsConfig;
     return this;
   }
 
-  // Proporcionar implementaciones de guardas
+  /**
+   * Provides guard implementations to the machine.
+   * @param guardsConfig - Object mapping guard names to implementations
+   * @returns The builder instance for method chaining
+   * @example
+   * builder.withGuards({ isValid: ({ context }) => context.valid })
+   */
   withGuards(guardsConfig: Record<string, any>) {
     this.implementations.guards = guardsConfig;
     return this;
   }
 
-  // Proporcionar implementaciones de delays
+  /**
+   * Provides delay implementations to the machine.
+   * @param delaysConfig - Object mapping delay names to implementations
+   * @returns The builder instance for method chaining
+   * @example
+   * builder.withDelays({ short: 1000, long: ctx => ctx.timeout })
+   */
   withDelays(delaysConfig: Record<string, any>) {
     this.implementations.delays = delaysConfig;
     return this;
   }
 
-  // Proporcionar implementaciones de actores
+  /**
+   * Provides actor implementations to the machine.
+   * Accepts either a builder or a plain object.
+   * @param actorsBuilder - Builder or object with actor implementations
+   * @returns The builder instance for method chaining
+   * @example
+   * builder.withActors(actorsBuilder)
+   */
   withActors(actorsBuilder: any) {
-    // Si es un builder, obtenemos su configuración
     const actorsConfig = actorsBuilder && typeof actorsBuilder.build === 'function'
       ? actorsBuilder.build()
       : actorsBuilder;
-    
     this.implementations.actors = actorsConfig;
-    // También agregar como services para compatibilidad con XState v5
+    // Also add as services for XState v5 compatibility
     this.implementations.services = actorsConfig;
     return this;
   }
 
+  /**
+   * Builds and returns the complete provide configuration.
+   * @returns The provide configuration object
+   * @example
+   * const config = builder.withActions(actions).build();
+   */
   build() {
     return this.implementations;
   }
