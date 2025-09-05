@@ -1,6 +1,26 @@
 import { createMachine } from 'xstate';
 
-// 🎯 Builder genérico para XState Machine
+/**
+ * Generic builder for creating complete XState machines with full TypeScript support.
+ * Provides a fluent API for defining machine configuration, states, actions, guards,
+ * actors, and other machine features.
+ * 
+ * @template TContext - The type of the machine's context
+ * @template TEvent - The type of events the machine handles
+ * @template TState - The type of state names
+ * @template TAction - The type of action names
+ * @template TGuard - The type of guard names
+ * 
+ * @example
+ * ```typescript
+ * const machine = GenericMachineBuilder.create('userMachine')
+ *   .withInitialState('idle')
+ *   .withContext({ user: null, loading: false })
+ *   .withStates(statesBuilder.build())
+ *   .withActions(actionsBuilder.build())
+ *   .build();
+ * ```
+ */
 export class GenericMachineBuilder<
   TContext, 
   TEvent, 
@@ -15,6 +35,11 @@ export class GenericMachineBuilder<
     this.config.id = id;
   }
 
+  /**
+   * Creates a new instance of GenericMachineBuilder with the specified machine ID.
+   * @param id - The unique identifier for this state machine
+   * @returns A new GenericMachineBuilder instance
+   */
   static create<
     TContext, 
     TEvent, 
@@ -25,6 +50,17 @@ export class GenericMachineBuilder<
     return new GenericMachineBuilder<TContext, TEvent, TState, TAction, TGuard>(id);
   }
 
+  /**
+   * Sets the initial state for this machine. This is the state the machine
+   * will start in when it's first created.
+   * @param initialState - The name of the initial state
+   * @returns The builder instance for method chaining
+   * 
+   * @example
+   * ```typescript
+   * builder.withInitialState('idle')
+   * ```
+   */
   withInitialState(initialState: TState) {
     this.config.initial = initialState;
     return this;

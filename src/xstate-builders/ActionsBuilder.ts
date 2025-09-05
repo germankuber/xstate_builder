@@ -1,4 +1,20 @@
-// 🎯 Builder genérico para definir la colección de acciones
+/**
+ * Generic builder for defining collections of actions used in XState machines.
+ * Provides methods to create various types of actions including assign actions,
+ * spawn actions, send actions, and more.
+ * 
+ * @template TAction - The type of action names
+ * @template TContext - The context type of the state machine
+ * @template TEvent - The event type of the state machine
+ * 
+ * @example
+ * ```typescript
+ * const actions = GenericActionsBuilder.create()
+ *   .withAction('logMessage', () => console.log('Action executed'))
+ *   .withAssignAction('setLoading', { isLoading: true })
+ *   .build();
+ * ```
+ */
 export class GenericActionsBuilder<
   TAction extends string | number | symbol,
   TContext = any,
@@ -6,6 +22,10 @@ export class GenericActionsBuilder<
 > {
   private actions: Record<TAction, any> = {} as Record<TAction, any>;
 
+  /**
+   * Creates a new instance of GenericActionsBuilder.
+   * @returns A new GenericActionsBuilder instance
+   */
   static create<
     TAction extends string | number | symbol,
     TContext = any,
@@ -14,7 +34,18 @@ export class GenericActionsBuilder<
     return new GenericActionsBuilder<TAction, TContext, TEvent>();
   }
 
-  // Para acciones que NO modifican el context (efectos secundarios)
+  /**
+   * Adds a pure action that performs side effects without modifying context.
+   * These actions are executed when entering states, exiting states, or during transitions.
+   * @param actionName - The name/key for this action
+   * @param actionImplementation - The function to execute for this action
+   * @returns The builder instance for method chaining
+   * 
+   * @example
+   * ```typescript
+   * builder.withAction('logMessage', () => console.log('State changed'))
+   * ```
+   */
   withAction(
     actionName: TAction, 
     actionImplementation: (params: { context: TContext }, event: TEvent, state?: any) => void
@@ -23,10 +54,22 @@ export class GenericActionsBuilder<
     return this;
   }
 
-  // Para acciones que SÍ modifican el context (usando assign)
+  /**
+   * Adds an assign action that modifies the state machine's context.
+   * Assign actions are the standard way to update context in XState machines.
+   * @param actionName - The name/key for this action
+   * @param assignFunction - The assign function or object to update context
+   * @returns The builder instance for method chaining
+   * 
+   * @example
+   * ```typescript
+   * builder.withAssignAction('setUser', { user: userObject })
+   * builder.withAssignAction('incrementCounter', ({ context }) => ({ count: context.count + 1 }))
+   * ```
+   */
   withAssignAction(
     actionName: TAction,
-    assignFunction: any // assign() ya maneja el tipado interno
+    assignFunction: any // assign() handles internal typing
   ) {
     this.actions[actionName] = assignFunction;
     return this;
